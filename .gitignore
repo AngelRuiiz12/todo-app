@@ -1,0 +1,10 @@
+# Ignorar el entorno virtual
+backend/.venv/
+.venv/
+
+# Ignorar archivos temporales de Python
+__pycache__/
+*.pyc
+    
+# Ignorar base de datos local SQLite
+*.db
