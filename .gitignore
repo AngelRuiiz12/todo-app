@@ -1,3 +1,6 @@
+# ------------------------
+# Python / Backend
+# ------------------------
 # Ignorar el entorno virtual
 backend/.venv/
 .venv/
@@ -5,6 +8,35 @@ backend/.venv/
 # Ignorar archivos temporales de Python
 __pycache__/
 *.pyc
-    
+*.pyo
+*.pyd
+
 # Ignorar base de datos local SQLite
 *.db
+*.sqlite3
+
+# Herramientas de testing en Python
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ------------------------
+# Node.js / Frontend
+# ------------------------
+node_modules/
+npm-debug.log*
+
+# ------------------------
+# Seguridad y Entorno
+# ------------------------
+.env
+.env.*
+!.env.example
+
+# ------------------------
+# SO y Editores
+# ------------------------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
