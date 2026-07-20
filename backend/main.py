@@ -58,4 +58,4 @@ def delete_task(task_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Task not found")
 
     crud.delete_task(db=db, db_task=db_task)
-    return {"message": "Task deleted successfully", "task": db_task}
+    return {"message": "Task deleted successfully", "deleted_id": task_id}
