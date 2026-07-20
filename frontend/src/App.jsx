@@ -1,122 +1,153 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import heroImg from './assets/hero.png'
-import './App.css'
+import { useState, useEffect } from "react";
+
+import { TaskForm } from "./components/TaskForm";
+import { TaskItem } from "./components/TaskItem";
+
+import { getTasks, createTask, updateTask, deleteTask } from "./services/api";
+
+import styles from "./App.module.css";
 
 function App() {
-  const [count, setCount] = useState(0)
+  // Guardamos la lista de tareas. Inicia como un array vacío [].
+  const [tasks, setTasks] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // useEffect se ejecuta automáticamente cuando la App se carga por primera vez
+  useEffect(() => {
+    fetchTasks();
+  }, []);
+
+  // Función para descargar tareas del backend
+  const fetchTasks = async () => {
+    setIsLoading(true);
+    const data = await getTasks(); // Llama a nuestra función de api.js
+    setTasks(data);
+    setIsLoading(false);
+  };
+
+  // Función para añadir una tarea
+  const handleAddTask = async (newTaskData) => {
+    try {
+      // 1. Pedir al backend que la guarde en la base de datos
+      const createdTask = await createTask(newTaskData);
+
+      // 2. Actualizar la pantalla sumando la nueva tarea a la lista que ya teníamos
+      setTasks([...tasks, createdTask]);
+    } catch (error) {
+      alert(
+        "Hubo un error al crear la tarea. Revisa que el backend esté encendido.",
+      );
+    }
+  };
+
+  // Función para marcar/desmarcar una tarea
+  const handleToggleTask = async (id, isCompleted) => {
+    try {
+      // 1. Buscamos la tarea actual en nuestra memoria para obtener su título original
+      const taskToUpdate = tasks.find((t) => t.id === id);
+
+      // 2. Le enviamos TODO al backend (título, descripción y el nuevo estado)
+      const updated = await updateTask(id, {
+        title: taskToUpdate.title,
+        completed: isCompleted,
+      });
+
+      // 3. Actualizamos la pantalla
+      setTasks(tasks.map((t) => (t.id === id ? updated : t)));
+    } catch (error) {
+      console.error("Error al actualizar:", error);
+    }
+  };
+
+  // Función para editar el texto de una tarea
+  const handleEditTask = async (id, newTitle) => {
+    try {
+      const taskToUpdate = tasks.find((t) => t.id === id);
+
+      const updated = await updateTask(id, {
+        title: newTitle,
+        completed: taskToUpdate.completed,
+      });
+
+      setTasks(tasks.map((t) => (t.id === id ? updated : t)));
+    } catch (error) {
+      console.error("Error al editar:", error);
+    }
+  };
+
+  // Función para eliminar una tarea
+  const handleDeleteTask = async (id) => {
+    try {
+      // 1. Pedir al backend que la borre
+      await deleteTask(id);
+
+      // 2. Actualizar la pantalla filtrando la lista para quitar la que borramos
+      setTasks(tasks.filter((t) => t.id !== id));
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  // Cálculos para la barra de progreso
+  const completedTasks = tasks.filter((task) => task.completed).length;
+  const totalTasks = tasks.length;
+
+  const progressPercentage =
+    totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className={styles.appContainer}>
+      {/* Encabezado */}
+      <header className={styles.header}>
+        <h1 className={styles.title}>ToDo App</h1>
+        <p className={styles.subtitle}>Organiza tu día.</p>
+      </header>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      {/* Panel de Estadísticas */}
+      {totalTasks > 0 && (
+        <div className={styles.statsContainer}>
+          <div className={styles.statsHeader}>
+            <span>Progreso diario</span>
+            <span className={styles.statsText}>
+              {completedTasks} de {totalTasks} completadas ({progressPercentage}
+              %)
+            </span>
+          </div>
+          <div className={styles.progressBarBackground}>
+            <div
+              className={styles.progressBarFill}
+              style={{ width: `${progressPercentage}%` }}
+            ></div>
+          </div>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      {/* Formulario */}
+      <TaskForm onAdd={handleAddTask} />
+
+      {/* Lista de Tareas */}
+      <div className={styles.taskList}>
+        {isLoading ? (
+          <div className={styles.emptyState}>
+            Cargando tareas desde Python... ⏳
+          </div>
+        ) : tasks.length === 0 ? (
+          <div className={styles.emptyState}>¡No tienes tareas pendientes!</div>
+        ) : (
+          // Usamos .map para recorrer el array y por cada elemento, crear un componente TaskItem
+          tasks.map((task) => (
+            <TaskItem
+              key={task.id}
+              task={task}
+              onToggle={handleToggleTask}
+              onDelete={handleDeleteTask}
+              onEdit={handleEditTask}
+            />
+          ))
+        )}
+      </div>
+    </div>
+  );
 }
 
-export default App
+export default App;
